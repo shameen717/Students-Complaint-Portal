@@ -22,7 +22,7 @@ Portal features already merged in — you do NOT need to run
 - Bootstrap 5 responsive UI, purple theme
 
 ## Requirements
-- PHP 8.1+
+- PHP 8.2+
 - Composer 2.x
 - MySQL 8.0 (or MariaDB 10.6+) — e.g. via XAMPP / Laragon
 
