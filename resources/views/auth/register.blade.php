@@ -8,47 +8,51 @@
             <h2>Create Account</h2>
             <form method="POST" action="{{ route('register') }}">
                 @csrf
-                <label>Full Name</label>
+                <label for="name">Full Name</label>
                 <div class="auth-input-wrap">
-                    <input type="text" name="name" placeholder="Your full name" value="{{ old('name') }}" required autofocus>
+                    <input type="text" name="name" id="name" placeholder="Your full name" value="{{ old('name') }}" required autofocus>
                     <i class="fa-solid fa-user"></i>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6">
-                        <label>Roll Number</label>
+                        <label for="roll_number">Roll Number</label>
                         <div class="auth-input-wrap">
-                            <input type="text" name="roll_number" placeholder="S23BINFT1M01016" value="{{ old('roll_number') }}" required>
+                            <input type="text" name="roll_number" id="roll_number" placeholder="S23BINFT1M01016" value="{{ old('roll_number') }}" required>
                             <i class="fa-solid fa-id-card"></i>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <label>Department</label>
+                        <label for="department">Department</label>
                         <div class="auth-input-wrap">
-                            <input type="text" name="department" placeholder="Information Technology" value="{{ old('department') }}">
-                            <i class="fa-solid fa-building-columns"></i>
+                            <select name="department" id="department">
+                                <option value="">-- Select --</option>
+                                @foreach(config('portal.academic_departments') as $d)
+                                    <option value="{{ $d }}" @selected(old('department')===$d)>{{ $d }}</option>
+                                @endforeach
+                            </select>
                         </div>
                     </div>
                 </div>
 
-                <label>Email</label>
+                <label for="email">Email</label>
                 <div class="auth-input-wrap">
-                    <input type="email" name="email" placeholder="you@example.com" value="{{ old('email') }}" required>
+                    <input type="email" name="email" id="email" placeholder="you@example.com" value="{{ old('email') }}" required>
                     <i class="fa-solid fa-envelope"></i>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6">
-                        <label>Password</label>
+                        <label for="password">Password</label>
                         <div class="auth-input-wrap">
-                            <input type="password" name="password" placeholder="••••••••" required>
+                            <input type="password" name="password" id="password" placeholder="••••••••" required>
                             <i class="fa-solid fa-lock"></i>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <label>Confirm Password</label>
+                        <label for="password_confirmation">Confirm Password</label>
                         <div class="auth-input-wrap">
-                            <input type="password" name="password_confirmation" placeholder="••••••••" required>
+                            <input type="password" name="password_confirmation" id="password_confirmation" placeholder="••••••••" required>
                             <i class="fa-solid fa-lock"></i>
                         </div>
                     </div>

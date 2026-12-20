@@ -8,15 +8,15 @@
             <h2>Login</h2>
             <form method="POST" action="{{ route('login') }}">
                 @csrf
-                <label>Email</label>
+                <label for="login">Email or Roll Number</label>
                 <div class="auth-input-wrap">
-                    <input type="email" name="email" placeholder="admin@iub.edu.pk" value="{{ old('email') }}" required autofocus>
-                    <i class="fa-solid fa-envelope"></i>
+                    <input type="text" name="login" id="login" placeholder="Email or S23BINFT1M01016" value="{{ old('login') }}" required autofocus autocomplete="username">
+                    <i class="fa-solid fa-user"></i>
                 </div>
 
-                <label>Password</label>
+                <label for="password">Password</label>
                 <div class="auth-input-wrap">
-                    <input type="password" name="password" placeholder="••••••••" required>
+                    <input type="password" name="password" id="password" placeholder="••••••••" required>
                     <i class="fa-solid fa-lock"></i>
                 </div>
 
@@ -28,8 +28,9 @@
                 <button class="btn-auth" type="submit">Login</button>
             </form>
 
-            <p class="text-center mt-4 mb-2 auth-footer-link">No account? <a href="{{ route('register') }}">Register as student</a></p>
-            <p class="text-center mb-0 auth-note">Admins use the same login form — you'll be redirected to the admin dashboard automatically.</p>
+            <p class="text-center mt-4 mb-2 auth-footer-link"><a href="{{ route('password.request') }}">Forgot password?</a></p>
+            <p class="text-center mb-2 auth-footer-link">No account? <a href="{{ route('register') }}">Register as student</a></p>
+            <p class="text-center mb-0 auth-note">Staff use the same login form — you'll be redirected to the dashboard automatically.</p>
         </div>
 
         <div class="auth-split-welcome">

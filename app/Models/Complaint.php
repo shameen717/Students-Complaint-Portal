@@ -10,12 +10,20 @@ class Complaint extends Model
 {
     use HasFactory;
 
+    public const STATUSES = [
+        'pending' => 'Pending',
+        'in_progress' => 'In Progress',
+        'resolved' => 'Resolved',
+        'rejected' => 'Rejected',
+    ];
+
     protected $fillable = [
         'complaint_code',
         'user_id',
         'is_anonymous',
         'title',
         'category',
+        'department',
         'description',
         'priority',
         'status',
@@ -26,13 +34,10 @@ class Complaint extends Model
         'resolved_at',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'is_anonymous' => 'boolean',
-            'resolved_at' => 'datetime',
-        ];
-    }
+    protected $casts = [
+        'is_anonymous' => 'boolean',
+        'resolved_at' => 'datetime',
+    ];
 
     public static function generateComplaintCode(): string
     {
@@ -42,6 +47,45 @@ class Complaint extends Model
         } while (self::where('complaint_code', $code)->exists());
 
         return $code;
+    }
+
+    public static function departments(): array
+    {
+        return array_merge(config('portal.academic_departments'), config('portal.offices'));
+    }
+
+    // Complaints a user may see: department heads only get their own department's
+    public function scopeVisibleTo($query, User $user)
+    {
+        if (in_array($user->role, ['admin', 'officer'], true)) {
+            return $query;
+        }
+
+        if ($user->role === 'department_head') {
+            return $query->where(function ($q) use ($user) {
+                $q->where('assigned_to', $user->id);
+                if ($user->department) {
+                    $q->orWhere('department', $user->department);
+                }
+            });
+        }
+
+        return $query->where('user_id', $user->id);
+    }
+
+    public function isVisibleTo(User $user): bool
+    {
+        return self::visibleTo($user)->whereKey($this->id)->exists();
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUSES[$this->status] ?? $this->status;
+    }
+
+    public function resolutionHours(): float
+    {
+        return $this->created_at->diffInMinutes($this->resolved_at) / 60;
     }
 
     public function student()

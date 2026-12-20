@@ -286,7 +286,8 @@ body {
     display: block;
 }
 .auth-input-wrap { position: relative; margin-bottom: 1.2rem; }
-.auth-input-wrap input {
+.auth-input-wrap input,
+.auth-input-wrap select {
     width: 100%;
     background: rgba(255,255,255,.08);
     border: 1.5px solid rgba(255,255,255,.18);
@@ -295,8 +296,11 @@ body {
     padding: .68rem 2.6rem .68rem .9rem;
     font-size: .92rem;
 }
+.auth-input-wrap select { padding-right: .9rem; }
+.auth-input-wrap select option { color: var(--scp-ink); }
 .auth-input-wrap input::placeholder { color: rgba(255,255,255,.45); }
-.auth-input-wrap input:focus {
+.auth-input-wrap input:focus,
+.auth-input-wrap select:focus {
     outline: none;
     border-color: rgba(255,255,255,.5);
     background: rgba(255,255,255,.13);

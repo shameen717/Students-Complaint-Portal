@@ -10,7 +10,7 @@
 </head>
 <body>
 
-<nav class="navbar navbar-expand-lg navbar-scp sticky-top">
+<nav class="navbar navbar-expand-xl navbar-scp sticky-top d-print-none">
     <div class="container">
         <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ route('home') }}">
             <img src="{{ asset('images/iub-logo.png') }}" alt="IUB Logo" height="40">
@@ -20,21 +20,32 @@
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navMain">
-            <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+            <ul class="navbar-nav ms-auto align-items-xl-center gap-xl-1">
                 @auth
-                    @if(auth()->user()->isAdmin())
+                    @if(auth()->user()->isStaff())
                         <li class="nav-item"><a class="nav-link" href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{{ route('admin.complaints.index') }}">Manage Complaints</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('admin.complaints.index') }}">Complaints</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('admin.reports.index') }}">Reports</a></li>
+                        @if(auth()->user()->isAdmin())
+                            <li class="nav-item"><a class="nav-link" href="{{ route('admin.staff.index') }}">Staff</a></li>
+                        @endif
                     @else
                         <li class="nav-item"><a class="nav-link" href="{{ route('complaints.create') }}">Register Complaint</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('complaints.index') }}">My Complaints</a></li>
                     @endif
                     <li class="nav-item"><a class="nav-link" href="{{ route('complaints.track') }}">Track Progress</a></li>
+                    @php($unread = auth()->user()->unreadNotifications()->count())
+                    <li class="nav-item">
+                        <a class="nav-link text-nowrap" href="{{ route('notifications.index') }}" aria-label="Notifications, {{ $unread }} unread">
+                            <i class="fa-solid fa-bell"></i>
+                            @if($unread)<span class="badge bg-danger">{{ $unread }}</span>@endif
+                        </a>
+                    </li>
                     <li class="nav-item ms-lg-2">
                         <form action="{{ route('logout') }}" method="POST" class="d-inline">
                             @csrf
-                            <button class="btn-scp-outline" type="submit" style="padding:.5rem 1.4rem;">
-                                {{ Str::limit(auth()->user()->name, 14) }} — Logout
+                            <button class="btn-scp-outline text-nowrap" type="submit" title="Signed in as {{ auth()->user()->name }}" style="padding:.5rem 1.4rem;">
+                                Logout
                             </button>
                         </form>
                     </li>
@@ -73,7 +84,7 @@
     </div>
 </main>
 
-<footer class="footer-scp text-center py-3 mt-5">
+<footer class="footer-scp text-center py-3 mt-5 d-print-none">
     <small>&copy; {{ date('Y') }} The Islamia University of Bahawalpur — Department of Information Technology · Student Complaint Portal (FYP)</small>
 </footer>
 

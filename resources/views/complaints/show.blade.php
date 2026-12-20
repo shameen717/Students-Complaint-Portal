@@ -11,6 +11,7 @@
             </div>
             <p class="text-muted mb-1">Tracking ID: <code>{{ $complaint->complaint_code }}</code></p>
             <p class="mb-1"><strong>Category:</strong> {{ $complaint->categoryLabel() }} &nbsp; | &nbsp; <strong>Priority:</strong> <span class="text-capitalize">{{ $complaint->priority }}</span></p>
+            <p class="mb-1"><strong>Department:</strong> {{ $complaint->department ?? 'Not specified' }}</p>
             <p class="mb-1"><strong>Submitted:</strong> {{ $complaint->created_at->format('d M Y, h:i A') }}</p>
             @if($complaint->is_anonymous)
                 <p class="mb-1"><span class="badge bg-secondary">Submitted Anonymously</span></p>
@@ -18,7 +19,7 @@
             <hr>
             <p>{{ $complaint->description }}</p>
             @if($complaint->attachment_path)
-                <a href="{{ Storage::url($complaint->attachment_path) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                <a href="{{ route('complaints.attachment', $complaint) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
                     <i class="fa-solid fa-paperclip"></i> View Attachment
                 </a>
             @endif

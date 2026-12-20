@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title', 'Admin Dashboard')
+@section('title', 'Dashboard')
 
 @section('content')
-<h3 class="mb-4"><i class="fa-solid fa-gauge"></i> Admin Dashboard</h3>
+<h3 class="mb-4"><i class="fa-solid fa-gauge"></i> {{ auth()->user()->roleLabel() }} Dashboard</h3>
 
 <div class="row g-3 mb-4">
     <div class="col-md-2-4 col-6 col-md">

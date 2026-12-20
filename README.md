@@ -58,6 +58,24 @@ Visit **http://localhost:8000**
 
 ⚠️ Change this password after your first login.
 
+## Staff roles
+- **Administrator**: full access, including assigning, deleting and the Staff page
+- **Complaint Officer**: sees all complaints, updates status, views reports
+- **Department Head**: only complaints of their department or assigned to them
+
+Admins create staff accounts on the **Staff** page. Edit the department lists in
+`config/portal.php`.
+
+## Email
+Notifications always appear in the app. Emails are written to
+`storage/logs/laravel.log` until you set a real mail server: change
+`MAIL_MAILER=log` to `smtp` in `.env` and fill in the other `MAIL_` values.
+Forgot-password links are sent the same way.
+
+## Tests
+Run `php vendor/bin/phpunit --testdox`. The tests use an in-memory database, so your
+own data is not touched. Saved results are in `docs/evidence`.
+
 ## Notes for your SDD / demo
 - Backend: Laravel 10 (MVC) · Database: MySQL · Frontend: Blade + Bootstrap 5 + custom CSS
 - Every functional requirement from your SRS is covered by a specific

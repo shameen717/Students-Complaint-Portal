@@ -4,32 +4,33 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Complaint;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AdminDashboardController extends Controller
 {
     // FR009 + FR015: dashboard with basic stats/reports
-    public function index()
+    public function index(Request $request)
     {
-        $totals = [
-            'total' => Complaint::count(),
-            'pending' => Complaint::where('status', 'pending')->count(),
-            'in_progress' => Complaint::where('status', 'in_progress')->count(),
-            'resolved' => Complaint::where('status', 'resolved')->count(),
-            'rejected' => Complaint::where('status', 'rejected')->count(),
-        ];
+        // Department heads only see their own department's numbers
+        $visible = fn () => Complaint::visibleTo($request->user());
 
-        $byCategory = Complaint::select('category', DB::raw('count(*) as total'))
+        $totals = ['total' => $visible()->count()];
+        foreach (array_keys(Complaint::STATUSES) as $status) {
+            $totals[$status] = $visible()->where('status', $status)->count();
+        }
+
+        $byCategory = $visible()->select('category', DB::raw('count(*) as total'))
             ->groupBy('category')
             ->orderByDesc('total')
             ->get();
 
         // Average resolution time in hours, for resolved complaints
-        $avgResolutionHours = Complaint::whereNotNull('resolved_at')
+        $avgResolutionHours = $visible()->whereNotNull('resolved_at')
             ->get()
-            ->avg(fn ($c) => $c->created_at->diffInHours($c->resolved_at));
+            ->avg(fn ($c) => $c->resolutionHours());
 
-        $recentComplaints = Complaint::latest()->take(8)->get();
+        $recentComplaints = $visible()->latest()->take(8)->get();
 
         return view('admin.dashboard', compact('totals', 'byCategory', 'avgResolutionHours', 'recentComplaints'));
     }

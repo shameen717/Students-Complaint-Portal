@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Complaint;
 use App\Models\ComplaintStatusLog;
+use App\Models\User;
+use App\Notifications\ComplaintNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class ComplaintController extends Controller
 {
@@ -31,8 +34,9 @@ class ComplaintController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:150'],
             'category' => ['required', 'in:academics,faculty_behavior,hostel,fees,results,harassment,infrastructure,other'],
-            'description' => ['required', 'string', 'max:5000'],
+            'description' => ['required', 'string', 'min:20', 'max:2000'],
             'priority' => ['required', 'in:low,medium,high'],
+            'department' => ['nullable', Rule::in(Complaint::departments())],
             'is_anonymous' => ['nullable', 'boolean'],
             'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'], // 5MB, jpg/pdf per spec
         ]);
@@ -41,7 +45,8 @@ class ComplaintController extends Controller
 
         $attachmentPath = null;
         if ($request->hasFile('attachment')) {
-            $attachmentPath = $request->file('attachment')->store('complaint-attachments', 'public');
+            // Private disk: files are only served through attachment() below
+            $attachmentPath = $request->file('attachment')->store('complaint-attachments', 'local');
         }
 
         $complaint = Complaint::create([
@@ -50,6 +55,7 @@ class ComplaintController extends Controller
             'is_anonymous' => $isAnonymous,
             'title' => $validated['title'],
             'category' => $validated['category'],
+            'department' => $validated['department'] ?? null,
             'description' => $validated['description'],
             'priority' => $validated['priority'],
             'status' => 'pending',
@@ -63,6 +69,18 @@ class ComplaintController extends Controller
             'changed_by' => $isAnonymous ? null : $request->user()->id,
         ]);
 
+        ComplaintNotification::submitted($complaint)->sendTo(
+            User::whereIn('role', ['admin', 'officer'])->get()
+        );
+
+        // An anonymous complaint is not linked to the student, so it can only be
+        // opened with its tracking ID, on the public tracking page.
+        if ($isAnonymous) {
+            return redirect()
+                ->route('complaints.track', ['code' => $complaint->complaint_code])
+                ->with('status', "Anonymous complaint submitted. Save your tracking ID {$complaint->complaint_code} now: it is the only way to follow this complaint.");
+        }
+
         return redirect()
             ->route('complaints.show', $complaint)
             ->with('status', "Complaint submitted successfully. Your tracking ID is {$complaint->complaint_code}.");
@@ -72,13 +90,27 @@ class ComplaintController extends Controller
     public function show(Request $request, Complaint $complaint)
     {
         // A student may only view their own (non-anonymous) complaints this way.
-        if (! $request->user()->isAdmin() && $complaint->user_id !== $request->user()->id) {
-            abort(403);
-        }
+        abort_unless($complaint->isVisibleTo($request->user()), 403);
 
         $complaint->load('statusLogs', 'assignedAdmin');
 
         return view('complaints.show', compact('complaint'));
+    }
+
+    // Attachments are private: only the owner and staff who handle the complaint
+    public function attachment(Request $request, Complaint $complaint)
+    {
+        abort_unless($complaint->isVisibleTo($request->user()), 403);
+        abort_unless($complaint->attachment_path, 404);
+
+        // Files uploaded by older versions were kept on the public disk
+        foreach (['local', 'public'] as $disk) {
+            if (Storage::disk($disk)->exists($complaint->attachment_path)) {
+                return Storage::disk($disk)->response($complaint->attachment_path);
+            }
+        }
+
+        abort(404);
     }
 
     // Public complaint tracking by code — works even for anonymous complaints (FR007)
@@ -113,8 +145,9 @@ class ComplaintController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:150'],
             'category' => ['required', 'in:academics,faculty_behavior,hostel,fees,results,harassment,infrastructure,other'],
-            'description' => ['required', 'string', 'max:5000'],
+            'description' => ['required', 'string', 'min:20', 'max:2000'],
             'priority' => ['required', 'in:low,medium,high'],
+            'department' => ['nullable', Rule::in(Complaint::departments())],
         ]);
 
         $complaint->update($validated);

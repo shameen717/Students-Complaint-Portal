@@ -42,4 +42,20 @@ class User extends Authenticatable
     {
         return $this->role === 'admin';
     }
+
+    // Admin, complaint officer or department head
+    public function isStaff(): bool
+    {
+        return array_key_exists($this->role, config('portal.staff_roles'));
+    }
+
+    public function scopeStaff($query)
+    {
+        return $query->whereIn('role', array_keys(config('portal.staff_roles')));
+    }
+
+    public function roleLabel(): string
+    {
+        return config("portal.staff_roles.{$this->role}", 'Student');
+    }
 }

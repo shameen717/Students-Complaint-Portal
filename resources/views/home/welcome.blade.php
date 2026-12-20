@@ -6,8 +6,8 @@
     <h1 class="fw-bold">Students Complaint Portal</h1>
     <p class="lead mb-4">A web-based platform to submit, track, and resolve student complaints — quickly and transparently.</p>
     @auth
-        <a href="{{ auth()->user()->isAdmin() ? route('admin.dashboard') : route('complaints.create') }}" class="btn-scp" style="background:#fff; color:var(--scp-purple-dark);">
-            {{ auth()->user()->isAdmin() ? 'Go to Dashboard' : 'Register Complaint' }}
+        <a href="{{ auth()->user()->isStaff() ? route('admin.dashboard') : route('complaints.create') }}" class="btn-scp" style="background:#fff; color:var(--scp-purple-dark);">
+            {{ auth()->user()->isStaff() ? 'Go to Dashboard' : 'Register Complaint' }}
         </a>
     @else
         <a href="{{ route('register') }}" class="btn-scp me-2" style="background:#fff; color:var(--scp-purple-dark);">Get Started</a>

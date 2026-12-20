@@ -1,0 +1,12 @@
+Backup and restore check, 20 December 2026, MariaDB 10.4.32, database scp_demo
+
+                     saved state   working copy   restored copy
+complaints           8             7              8
+pending complaints   2             0              2
+checksum users       1658425683    1658425683     1658425683
+checksum complaints  3113534452    510445600      3113534452
+checksum logs        218391282     3060299698     218391282
+
+mysqldump: 0.24 s, 15,583 bytes. Restore into a new database: 0.29 s.
+After the backup, the working copy was changed on purpose: one status was
+changed and one complaint was deleted. The restored copy matches the saved state.

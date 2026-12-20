@@ -18,14 +18,18 @@ class AuthenticatedSessionController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required'],
+        $request->validate([
+            'login' => ['required', 'string'],
+            'password' => ['required', 'string'],
         ]);
+
+        // Students may use their email or their university roll number
+        $field = str_contains($request->login, '@') ? 'email' : 'roll_number';
+        $credentials = [$field => $request->login, 'password' => $request->password];
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'email' => __('These credentials do not match our records.'),
+                'login' => __('These credentials do not match our records.'),
             ]);
         }
 
@@ -33,7 +37,7 @@ class AuthenticatedSessionController extends Controller
 
         $user = Auth::user();
 
-        return $user->isAdmin()
+        return $user->isStaff()
             ? redirect()->intended(route('admin.dashboard'))
             : redirect()->intended(route('complaints.index'));
     }

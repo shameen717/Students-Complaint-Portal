@@ -19,12 +19,13 @@
                 @endif
             </p>
             <p class="mb-1"><strong>Category:</strong> {{ $complaint->categoryLabel() }} &nbsp;|&nbsp; <strong>Priority:</strong> <span class="text-capitalize">{{ $complaint->priority }}</span></p>
+            <p class="mb-1"><strong>Department:</strong> {{ $complaint->department ?? 'Not specified' }}</p>
             <p class="mb-1"><strong>Submitted:</strong> {{ $complaint->created_at->format('d M Y, h:i A') }}</p>
             <p class="mb-1"><strong>Assigned to:</strong> {{ $complaint->assignedAdmin->name ?? 'Unassigned' }}</p>
             <hr>
             <p>{{ $complaint->description }}</p>
             @if($complaint->attachment_path)
-                <a href="{{ Storage::url($complaint->attachment_path) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                <a href="{{ route('complaints.attachment', $complaint) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
                     <i class="fa-solid fa-paperclip"></i> View Attachment
                 </a>
             @endif
@@ -70,16 +71,22 @@
             </form>
         </div>
 
+        @if(auth()->user()->isAdmin())
         <div class="card card-scp p-4 mb-4">
             <h5 class="mb-3">Assign Complaint</h5>
             <form method="POST" action="{{ route('admin.complaints.assign', $complaint) }}">
                 @csrf
                 @method('PATCH')
                 <div class="mb-3">
-                    <select name="assigned_to" class="form-select" required>
-                        <option value="">-- select admin/officer --</option>
-                        @foreach($admins as $a)
-                            <option value="{{ $a->id }}" @selected($complaint->assigned_to==$a->id)>{{ $a->name }}</option>
+                    <label class="form-label" for="department">Department</label>
+                    @include('partials.department-select', ['selected' => old('department', $complaint->department), 'empty' => '-- None --'])
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="assigned_to">Person</label>
+                    <select name="assigned_to" id="assigned_to" class="form-select">
+                        <option value="">-- Nobody --</option>
+                        @foreach($staff as $a)
+                            <option value="{{ $a->id }}" @selected($complaint->assigned_to==$a->id)>{{ $a->name }} ({{ $a->roleLabel() }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -92,6 +99,7 @@
             @method('DELETE')
             <button class="btn btn-outline-danger w-100" type="submit"><i class="fa-solid fa-trash"></i> Delete Complaint</button>
         </form>
+        @endif
     </div>
 </div>
 @endsection

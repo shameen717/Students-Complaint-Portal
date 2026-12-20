@@ -20,8 +20,8 @@
 
         <form method="GET" action="{{ route('complaints.track') }}">
             <div class="mb-4">
-                <label class="scp-field-label">Complaint Number <span class="req">*</span></label>
-                <input type="text" name="code" class="form-control" placeholder="e.g. CMP-2026-4F91A3" value="{{ $code }}" required>
+                <label class="scp-field-label" for="code">Complaint Number <span class="req">*</span></label>
+                <input type="text" name="code" id="code" class="form-control" placeholder="e.g. CMP-2026-4F91A3" value="{{ $code }}" required>
             </div>
             <button class="btn-scp" type="submit">Search Complaint</button>
         </form>
@@ -36,8 +36,16 @@
                 <h5 class="mb-0">{{ $complaint->title }}</h5>
                 <span class="badge {{ $complaint->statusBadgeClass() }}">{{ ucwords(str_replace('_',' ',$complaint->status)) }}</span>
             </div>
-            <p class="text-muted mb-1 mt-2">Category: {{ $complaint->categoryLabel() }}</p>
+            <p class="mb-1 mt-2">Tracking ID: <code class="fs-5">{{ $complaint->complaint_code }}</code></p>
+            <p class="text-muted mb-1">Category: {{ $complaint->categoryLabel() }}</p>
             <p class="text-muted mb-3">Submitted: {{ $complaint->created_at->format('d M Y') }}</p>
+            {{-- Anonymous students have no other page where they can read the reply (FR011) --}}
+            @if($complaint->is_anonymous && $complaint->admin_remarks)
+                <div class="alert alert-info"><strong>Admin remarks:</strong> {{ $complaint->admin_remarks }}</div>
+            @endif
+            @if($complaint->is_anonymous && $complaint->status === 'rejected' && $complaint->rejection_reason)
+                <div class="alert alert-danger"><strong>Rejection reason:</strong> {{ $complaint->rejection_reason }}</div>
+            @endif
             <ul class="timeline">
                 @foreach($complaint->statusLogs as $log)
                     <li>

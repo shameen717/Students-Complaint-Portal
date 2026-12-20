@@ -6,20 +6,25 @@ use App\Http\Controllers\Controller;
 use App\Models\Complaint;
 use App\Models\ComplaintStatusLog;
 use App\Models\User;
+use App\Notifications\ComplaintNotification;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AdminComplaintController extends Controller
 {
-    // FR010 + FR013: view all complaints, filter by status/category/date/search
+    // FR010 + FR013: view all complaints, filter by status/category/department/date/search
     public function index(Request $request)
     {
-        $query = Complaint::query()->latest();
+        $query = Complaint::visibleTo($request->user())->with('student')->latest();
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
         if ($request->filled('category')) {
             $query->where('category', $request->category);
+        }
+        if ($request->filled('department')) {
+            $query->where('department', $request->department);
         }
         if ($request->filled('priority')) {
             $query->where('priority', $request->priority);
@@ -43,17 +48,21 @@ class AdminComplaintController extends Controller
         return view('admin.complaints.index', compact('complaints'));
     }
 
-    public function show(Complaint $complaint)
+    public function show(Request $request, Complaint $complaint)
     {
-        $complaint->load('statusLogs.changedByUser', 'student', 'assignedAdmin');
-        $admins = User::where('role', 'admin')->get();
+        abort_unless($complaint->isVisibleTo($request->user()), 403);
 
-        return view('admin.complaints.show', compact('complaint', 'admins'));
+        $complaint->load('statusLogs.changedByUser', 'student', 'assignedAdmin');
+        $staff = User::staff()->orderBy('name')->get();
+
+        return view('admin.complaints.show', compact('complaint', 'staff'));
     }
 
     // FR011 + FR012: respond to complaint, update status, add remarks
     public function updateStatus(Request $request, Complaint $complaint)
     {
+        abort_unless($complaint->isVisibleTo($request->user()), 403);
+
         $validated = $request->validate([
             'status' => ['required', 'in:pending,in_progress,resolved,rejected'],
             'admin_remarks' => ['nullable', 'string', 'max:2000'],
@@ -66,10 +75,10 @@ class AdminComplaintController extends Controller
             ? ($validated['rejection_reason'] ?? null)
             : null;
 
-        if ($validated['status'] === 'resolved') {
-            $complaint->resolved_at = now();
-        }
+        // Keep the first resolved time; clear it if the complaint is reopened
+        $complaint->resolved_at = $validated['status'] === 'resolved' ? ($complaint->resolved_at ?? now()) : null;
 
+        $changed = $complaint->isDirty(['status', 'admin_remarks', 'rejection_reason']);
         $complaint->save();
 
         ComplaintStatusLog::create([
@@ -79,17 +88,31 @@ class AdminComplaintController extends Controller
             'changed_by' => $request->user()->id,
         ]);
 
+        // FR008: anonymous complaints have no linked student to notify
+        if ($changed && $complaint->student) {
+            ComplaintNotification::updated($complaint)->sendTo([$complaint->student]);
+        }
+
         return back()->with('status', 'Complaint status updated.');
     }
 
-    // FR014: assign complaint to an admin/department officer
+    // FR014: assign complaint to a department and/or a staff member
     public function assign(Request $request, Complaint $complaint)
     {
         $validated = $request->validate([
-            'assigned_to' => ['required', 'exists:users,id'],
+            'department' => ['nullable', 'required_without:assigned_to', Rule::in(Complaint::departments())],
+            'assigned_to' => ['nullable', Rule::in(User::staff()->pluck('id'))],
         ]);
 
-        $complaint->update(['assigned_to' => $validated['assigned_to']]);
+        $previous = $complaint->assigned_to;
+        $complaint->update([
+            'department' => $validated['department'] ?? null,
+            'assigned_to' => $validated['assigned_to'] ?? null,
+        ]);
+
+        if ($complaint->assigned_to && $complaint->assigned_to != $previous && $complaint->assigned_to != $request->user()->id) {
+            ComplaintNotification::assigned($complaint)->sendTo([User::find($complaint->assigned_to)]);
+        }
 
         return back()->with('status', 'Complaint assigned.');
     }
