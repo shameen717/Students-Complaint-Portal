@@ -1,0 +1,171 @@
+﻿{
+    "base":  "http://127.0.0.1:8001",
+    "ranAt":  "2026-12-25 23:29",
+    "id1":  1,
+    "trk1":  "SCP-2026-JPNJ-VYP6",
+    "id3":  3,
+    "id4":  4,
+    "trk4":  "SCP-2026-GTT8-WTYC",
+    "results":  [
+                    {
+                        "id":  "TC-01",
+                        "req":  "FR-11",
+                        "steps":  "Open the home page as a visitor.",
+                        "expected":  "Page loads with HTTP 200.",
+                        "observed":  "HTTP 200",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-02",
+                        "req":  "FR-01, FR-02",
+                        "steps":  "Submit the complaint form with all required fields valid.",
+                        "expected":  "Complaint saved as Pending; redirect to its details page showing a Tracking ID.",
+                        "observed":  "HTTP 302 redirect to /complaints/1; Tracking ID shown in format SCP-YYYY-XXXX-XXXX",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-03",
+                        "req":  "FR-01",
+                        "steps":  "Submit the complaint form with every field empty.",
+                        "expected":  "No complaint saved; form shown again with validation messages.",
+                        "observed":  "HTTP 302 back to the form; 7 validation messages shown; no new record",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-04",
+                        "req":  "FR-01",
+                        "steps":  "Submit with a 5-character description and category Other with no detail.",
+                        "expected":  "Rejected with a message for each field.",
+                        "observed":  "Rejected; description message shown: True; Other-category message shown: True",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-05",
+                        "req":  "FR-03",
+                        "steps":  "Submit a valid form with a .txt file attached.",
+                        "expected":  "Rejected; message says only JPG, PNG, PDF or Word files are allowed.",
+                        "observed":  "HTTP 302 back to the form; file-type message shown: True",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-06",
+                        "req":  "FR-05, NFR-02",
+                        "steps":  "Open /complaints/1 in a new browser session without entering the Tracking ID.",
+                        "expected":  "Details are not shown; visitor is sent to the Track page.",
+                        "observed":  "HTTP 302 redirect to /track",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-07",
+                        "req":  "FR-04",
+                        "steps":  "On the Track page enter the Tracking ID in lower case with spaces instead of dashes.",
+                        "expected":  "Complaint is found and its details page opens.",
+                        "observed":  "HTTP 302 redirect to /complaints/1",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-08",
+                        "req":  "FR-04",
+                        "steps":  "Enter a well-formed Tracking ID that does not exist.",
+                        "expected":  "No complaint opens; a not-found message is shown.",
+                        "observed":  "Back to the Track page; not-found message shown: True",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-09",
+                        "req":  "FR-06",
+                        "steps":  "As the student, edit the subject of the Pending complaint.",
+                        "expected":  "Change saved and an entry added to the status history.",
+                        "observed":  "HTTP 302; new subject shown and history entry \u0027edited by the student\u0027 present: True",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-10",
+                        "req":  "FR-08, NFR-02",
+                        "steps":  "Open /admin/dashboard without logging in.",
+                        "expected":  "Dashboard is not shown; visitor is sent to the login page.",
+                        "observed":  "HTTP 302 redirect to /login",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-11",
+                        "req":  "FR-08",
+                        "steps":  "Log in with the admin email and a wrong password.",
+                        "expected":  "Login refused with an error message.",
+                        "observed":  "Back to the login page; credentials message shown: True",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-12",
+                        "req":  "FR-08",
+                        "steps":  "Log in with the correct test admin email and password, then open the dashboard.",
+                        "expected":  "Login accepted; dashboard loads.",
+                        "observed":  "Login HTTP 302; dashboard HTTP 200",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-13",
+                        "req":  "FR-09",
+                        "steps":  "As admin, change the status to In Progress with the reason left empty.",
+                        "expected":  "Status is not changed; a message asks for the reason.",
+                        "observed":  "Reason message shown: True; status still Pending: True",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-14",
+                        "req":  "FR-09, FR-10",
+                        "steps":  "As admin, change the status to In Progress with a reason.",
+                        "expected":  "Status changes and the reason appears in the status history.",
+                        "observed":  "Status shown as In Progress and reason present in history: True",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-15",
+                        "req":  "FR-05, FR-06, FR-07",
+                        "steps":  "As the student, reopen the complaint after the admin update, then try to edit and delete it.",
+                        "expected":  "Student sees the new status and reason; edit and delete are refused.",
+                        "observed":  "Reason visible to student: True; edit request HTTP 302 redirected to details; delete refused, complaint still present: True",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-16",
+                        "req":  "FR-07",
+                        "steps":  "Submit a second complaint and delete it while it is still Pending.",
+                        "expected":  "Complaint is removed.",
+                        "observed":  "Delete HTTP 302 redirect to home; opening the record as admin afterwards gives HTTP 404",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-17",
+                        "req":  "NFR-02",
+                        "steps":  "Open /register as a visitor. Then log in with an existing account whose role is not admin and open /admin/dashboard.",
+                        "expected":  "No registration page (HTTP 404). Dashboard access denied (HTTP 403).",
+                        "observed":  "GET /register HTTP 404; non-admin login HTTP 302; dashboard HTTP 403",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-18",
+                        "req":  "FR-12",
+                        "steps":  "As the student, open the print page of the complaint.",
+                        "expected":  "Print-ready page loads.",
+                        "observed":  "HTTP 200",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-19",
+                        "req":  "FR-11, NFR-02",
+                        "steps":  "As a visitor open All Complaints, search for roll number F22BINFT1M01001, then for the word Projector. Repeat the roll-number search as the administrator.",
+                        "expected":  "Visitor: no name or roll number shown, roll-number search finds nothing, subject search lists the complaint. Administrator: the complaint is listed with the name.",
+                        "observed":  "Visitor: name and roll number hidden: True; roll-number search empty: True; subject search lists the complaint: True. Administrator sees the name: True",
+                        "verdict":  "Pass"
+                    },
+                    {
+                        "id":  "TC-20",
+                        "req":  "NFR-03",
+                        "steps":  "Submit 22 wrong Tracking IDs from one client within one minute.",
+                        "expected":  "Requests after the 20th in a minute are refused with HTTP 429.",
+                        "observed":  "Attempts 1-20 returned HTTP 302; attempt 21 onward returned HTTP 429",
+                        "verdict":  "Pass"
+                    }
+                ]
+}

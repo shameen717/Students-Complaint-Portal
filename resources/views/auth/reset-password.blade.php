@@ -1,41 +1,39 @@
-@extends('layouts.app')
-@section('title', 'Reset Password')
+<x-guest-layout title="Choose New Password">
+    <form method="POST" action="{{ route('password.store') }}">
+        @csrf
 
-@section('content')
-<div class="auth-split-wrap">
-    <div class="auth-split-card">
-        <div class="auth-split-form">
-            <h2>New Password</h2>
-            <form method="POST" action="{{ route('password.update') }}">
-                @csrf
-                <input type="hidden" name="token" value="{{ $token }}">
+        <!-- Password Reset Token -->
+        <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
-                <label for="email">Email</label>
-                <div class="auth-input-wrap">
-                    <input type="email" name="email" id="email" value="{{ old('email', $email) }}" required>
-                    <i class="fa-solid fa-envelope"></i>
-                </div>
-
-                <label for="password">New Password</label>
-                <div class="auth-input-wrap">
-                    <input type="password" name="password" id="password" required autofocus autocomplete="new-password">
-                    <i class="fa-solid fa-lock"></i>
-                </div>
-
-                <label for="password_confirmation">Confirm New Password</label>
-                <div class="auth-input-wrap">
-                    <input type="password" name="password_confirmation" id="password_confirmation" required autocomplete="new-password">
-                    <i class="fa-solid fa-lock"></i>
-                </div>
-
-                <button class="btn-auth" type="submit">Change Password</button>
-            </form>
+        <!-- Email Address -->
+        <div>
+            <x-input-label for="email" :value="__('Email')" />
+            <x-text-input id="email" type="email" name="email" :value="old('email', $request->email)" required autofocus autocomplete="username" />
+            <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
-        <div class="auth-split-welcome">
-            <h3>Almost done</h3>
-            <p>Choose a new password of at least 8 characters.</p>
+        <!-- Password -->
+        <div class="mt-3">
+            <x-input-label for="password" :value="__('Password')" />
+            <x-text-input id="password" type="password" name="password" required autocomplete="new-password" />
+            <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
-    </div>
-</div>
-@endsection
+
+        <!-- Confirm Password -->
+        <div class="mt-3">
+            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
+
+            <x-text-input id="password_confirmation"
+                                type="password"
+                                name="password_confirmation" required autocomplete="new-password" />
+
+            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between gap-3 mt-4">
+            <x-primary-button>
+                {{ __('Reset Password') }}
+            </x-primary-button>
+        </div>
+    </form>
+</x-guest-layout>

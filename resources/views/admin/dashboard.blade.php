@@ -1,77 +1,72 @@
-@extends('layouts.app')
-@section('title', 'Dashboard')
+@extends('layout')
+
+@section('title', 'Admin Dashboard | Student Complaint Portal')
 
 @section('content')
-<h3 class="mb-4"><i class="fa-solid fa-gauge"></i> {{ auth()->user()->roleLabel() }} Dashboard</h3>
+<section class="page-header"><div class="container"><h1>Admin Dashboard</h1><p>Review complaints and keep students updated on their status.</p></div></section>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-2-4 col-6 col-md">
-        <div class="stat-card bg-scp-purple"><small>Total</small><h3>{{ $totals['total'] }}</h3></div>
+<div class="container my-5">
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 mb-4">
+        @foreach($stats as $label => $count)
+            @php($value = $label === 'Total' ? null : $label)
+            <div class="col">
+                <a href="{{ route('admin.dashboard.main', array_filter(['status' => $value])) }}"
+                   class="stat-box stat-link {{ request('status') == $value ? 'active' : '' }}">
+                    <h3>{{ $count }}</h3><p>{{ $label }}</p>
+                </a>
+            </div>
+        @endforeach
     </div>
-    <div class="col-6 col-md">
-        <div class="stat-card bg-scp-pending"><small>Pending</small><h3>{{ $totals['pending'] }}</h3></div>
-    </div>
-    <div class="col-6 col-md">
-        <div class="stat-card bg-scp-progress"><small>In Progress</small><h3>{{ $totals['in_progress'] }}</h3></div>
-    </div>
-    <div class="col-6 col-md">
-        <div class="stat-card bg-scp-resolved"><small>Resolved</small><h3>{{ $totals['resolved'] }}</h3></div>
-    </div>
-    <div class="col-6 col-md">
-        <div class="stat-card bg-scp-rejected"><small>Rejected</small><h3>{{ $totals['rejected'] }}</h3></div>
-    </div>
-</div>
 
-<div class="row g-3">
-    <div class="col-md-6">
-        <div class="card card-scp p-4 h-100">
-            <h5>Complaints by Category</h5>
-            <table class="table table-sm mb-0">
+    <div class="lux-card p-4 mb-4">
+        <form method="GET" class="row g-3">
+            <div class="col-md-10">
+                <select name="status" class="form-select lux-input" aria-label="Status">
+                    <option value="">All Status</option>
+                    @foreach(['Pending','In Progress','Resolved','Rejected'] as $status)
+                        <option value="{{ $status }}" @selected(request('status') == $status)>{{ $status }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2"><button class="btn btn-lux w-100">Filter</button></div>
+        </form>
+    </div>
+
+    <div class="lux-card p-0 overflow-hidden">
+        <div class="d-md-none px-4 py-2">
+            @forelse($complaints as $complaint)
+                <div class="latest-item">
+                    <div>
+                        <strong>{{ $complaint->subject }}</strong><br><small class="text-nowrap">{{ $complaint->tracking_id }}</small>
+                        <p class="mb-2">{{ $complaint->student_name }} ({{ $complaint->roll_no }})<br>{{ $complaint->categoryLabel() }} • {{ $complaint->priority }}</p>
+                        <span class="status-badge {{ strtolower(str_replace(' ', '-', $complaint->status)) }}">{{ $complaint->status }}</span>
+                    </div>
+                    <a href="{{ route('complaints.show', $complaint) }}" class="btn btn-sm btn-lux">Manage</a>
+                </div>
+            @empty
+                <p class="text-center py-4 text-muted m-0">No complaints found.</p>
+            @endforelse
+        </div>
+        <div class="table-responsive d-none d-md-block">
+            <table class="table table-lux mb-0 align-middle">
+                <thead><tr><th>Tracking ID</th><th>Student</th><th>Category</th><th>Priority</th><th>Complaint</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody>
-                @forelse($byCategory as $row)
+                @forelse($complaints as $complaint)
                     <tr>
-                        <td>{{ ucwords(str_replace('_',' ',$row->category)) }}</td>
-                        <td class="text-end fw-bold">{{ $row->total }}</td>
+                        <td class="text-nowrap"><small>{{ $complaint->tracking_id }}</small></td>
+                        <td class="text-nowrap"><strong>{{ $complaint->student_name }}</strong><br><small>{{ $complaint->roll_no }}</small></td>
+                        <td>{{ $complaint->categoryLabel() }}</td>
+                        <td><span class="priority-badge">{{ $complaint->priority }}</span></td>
+                        <td class="complaint-cell"><strong>{{ $complaint->subject }}</strong><br><small>{{ Str::limit($complaint->description, 90) }}</small></td>
+                        <td><span class="status-badge text-nowrap {{ strtolower(str_replace(' ', '-', $complaint->status)) }}">{{ $complaint->status }}</span></td>
+                        <td><a href="{{ route('complaints.show', $complaint) }}" class="btn btn-sm btn-lux">Manage</a></td>
                     </tr>
                 @empty
-                    <tr><td class="text-muted">No data yet.</td></tr>
+                    <tr><td colspan="7" class="text-center py-5 text-muted">No complaints found.</td></tr>
                 @endforelse
                 </tbody>
             </table>
         </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card card-scp p-4 h-100">
-            <h5>Average Resolution Time</h5>
-            <p class="display-6 mb-0">{{ $avgResolutionHours ? round($avgResolutionHours, 1) : '—' }} hrs</p>
-            <p class="text-muted small mb-0">Based on all resolved complaints.</p>
-        </div>
-    </div>
-</div>
-
-<div class="card card-scp p-4 mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="mb-0">Recent Complaints</h5>
-        <a href="{{ route('admin.complaints.index') }}" class="btn btn-sm btn-outline-secondary">View All</a>
-    </div>
-    <div class="table-responsive">
-        <table class="table table-hover mb-0 align-middle">
-            <thead class="table-light">
-                <tr><th>ID</th><th>Title</th><th>Category</th><th>Status</th><th>Submitted</th><th></th></tr>
-            </thead>
-            <tbody>
-                @foreach($recentComplaints as $c)
-                    <tr>
-                        <td><code>{{ $c->complaint_code }}</code></td>
-                        <td>{{ $c->title }}</td>
-                        <td>{{ $c->categoryLabel() }}</td>
-                        <td><span class="badge {{ $c->statusBadgeClass() }}">{{ ucwords(str_replace('_',' ',$c->status)) }}</span></td>
-                        <td>{{ $c->created_at->format('d M Y') }}</td>
-                        <td><a href="{{ route('admin.complaints.show', $c) }}" class="btn btn-sm btn-outline-secondary">Manage</a></td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
     </div>
 </div>
 @endsection

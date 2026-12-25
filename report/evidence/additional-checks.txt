@@ -1,0 +1,33 @@
+﻿Additional checks, local build of 25 December 2026 (test instance on http://127.0.0.1:8001, test copy of the database, fictitious records)
+
+TC-20 repeat, 22:52, run on its own after a pause of more than one minute.
+22 POST /track requests with wrong Tracking IDs from one client. HTTP status of each, in order:
+302 302 302 302 302 302 302 302 302 302 302 302 302 302 302 302 302 302 302 302 429 429
+(First run, kept in results.json: refused from attempt 19 because the two tracking submissions of TC-07 and TC-08 were made by the same client in the same minute.)
+
+TC-21, 22:58. Valid form with a 76,747-byte PNG attached.
+submit = 302 -> /complaints/6
+owner download = 200, image/png, 76747 bytes, identical to the source file (SHA-256)
+visitor request = 302 -> /track
+files in storage/app/private/complaint-attachments: 0 before, 1 while the complaint existed, 0 after the student deleted it (delete = 302)
+
+TC-22, 22:58. Valid form with a 6 MB PDF attached.
+submit = 302 -> /complaints/create
+message = "The attachment must not be larger than 5 MB."
+files in the attachment folder afterwards: 0
+
+Backup and restore check on a scratch copy of the test database (not the working database).
+1 working copy before backup: 3 complaints, 6 history entries
+2 backup taken, sha256 equal: yes
+3 after deliberate deletion in working copy: 2 complaints, 5 history entries
+4 after restore: 3 complaints, 6 history entries; sha256 equal to backup: yes; restore copy time 1 ms; file size 122880 bytes
+
+Test environment: Windows 11 Pro, Intel Core i7-7600U 2.80 GHz, 7.9 GB memory, PHP 8.5.5 built-in server, SQLite 3.51.3, curl, Chrome 159 (headless).
+
+Corrections and retest, 25 December 2026, 23:28 (fresh test database; test instance on port 8001).
+DEF-01 fixed: All Complaints shows and searches student name and roll number only for an administrator.
+DEF-02 fixed: the register routes were removed from routes/auth.php.
+Full scripted run after the corrections: 20 of 20 passed (results.json). The earlier run is kept as results-first-run.json.
+TC-17 uses a non-administrator test account that was inserted directly into the test database, because registration is closed.
+POST /register = 404; GET /admin/login = 200; home page shows no student name or roll number.
+TC-21, TC-22, the response-time test and the backup check above were run before the corrections.

@@ -1,27 +1,25 @@
-@extends('layouts.app')
-@section('title', 'Forgot Password')
-
-@section('content')
-<div class="auth-split-wrap">
-    <div class="auth-split-card">
-        <div class="auth-split-form">
-            <h2>Forgot Password</h2>
-            <form method="POST" action="{{ route('password.email') }}">
-                @csrf
-                <label for="email">Email</label>
-                <div class="auth-input-wrap">
-                    <input type="email" name="email" id="email" placeholder="you@example.com" value="{{ old('email') }}" required autofocus>
-                    <i class="fa-solid fa-envelope"></i>
-                </div>
-                <button class="btn-auth" type="submit">Send Reset Link</button>
-            </form>
-            <p class="text-center mt-4 mb-0 auth-footer-link"><a href="{{ route('login') }}">Back to login</a></p>
-        </div>
-
-        <div class="auth-split-welcome">
-            <h3>Reset your password</h3>
-            <p>Enter the email you registered with and we'll send you a link to choose a new password.</p>
-        </div>
+<x-guest-layout title="Reset Password">
+    <div class="mb-4 text-muted">
+        {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
     </div>
-</div>
-@endsection
+
+    <!-- Session Status -->
+    <x-auth-session-status class="mb-4" :status="session('status')" />
+
+    <form method="POST" action="{{ route('password.email') }}">
+        @csrf
+
+        <!-- Email Address -->
+        <div>
+            <x-input-label for="email" :value="__('Email')" />
+            <x-text-input id="email" type="email" name="email" :value="old('email')" required autofocus />
+            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between gap-3 mt-4">
+            <x-primary-button>
+                {{ __('Email Password Reset Link') }}
+            </x-primary-button>
+        </div>
+    </form>
+</x-guest-layout>

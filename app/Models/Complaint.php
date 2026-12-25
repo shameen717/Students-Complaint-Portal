@@ -2,120 +2,80 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Complaint extends Model
 {
-    use HasFactory;
+    public const STATUSES = ['Pending', 'In Progress', 'Resolved', 'Rejected'];
 
-    public const STATUSES = [
-        'pending' => 'Pending',
-        'in_progress' => 'In Progress',
-        'resolved' => 'Resolved',
-        'rejected' => 'Rejected',
-    ];
+    public const RECEIVED_REASON = 'Complaint received. It is waiting for review by the administration.';
+
+    // Letters and digits that are easy to confuse (0/O, 1/I/L) are left out.
+    private const TRACKING_CHARACTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
     protected $fillable = [
-        'complaint_code',
-        'user_id',
-        'is_anonymous',
-        'title',
-        'category',
-        'department',
-        'description',
-        'priority',
-        'status',
-        'attachment_path',
-        'assigned_to',
-        'admin_remarks',
-        'rejection_reason',
-        'resolved_at',
+        'student_name', 'roll_no', 'email', 'phone', 'department',
+        'semester', 'category', 'category_other', 'priority', 'subject', 'description', 'status',
+        'attachment_path', 'attachment_name',
     ];
 
-    protected $casts = [
-        'is_anonymous' => 'boolean',
-        'resolved_at' => 'datetime',
-    ];
-
-    public static function generateComplaintCode(): string
+    protected static function booted(): void
     {
-        // e.g. CMP-2026-4F91A3  — unique, human-shareable tracking ID (FR006)
+        static::creating(function (Complaint $complaint) {
+            $complaint->tracking_id ??= self::newTrackingId();
+        });
+    }
+
+    /** History of the complaint, newest first. */
+    public function updates(): HasMany
+    {
+        return $this->hasMany(ComplaintUpdate::class)->orderByDesc('id');
+    }
+
+    /** The ID is random because it is also what allows a student to open the complaint. */
+    public static function newTrackingId(?string $year = null): string
+    {
         do {
-            $code = 'CMP-' . now()->format('Y') . '-' . strtoupper(Str::random(6));
-        } while (self::where('complaint_code', $code)->exists());
+            $code = '';
+            for ($i = 0; $i < 8; $i++) {
+                $code .= self::TRACKING_CHARACTERS[random_int(0, strlen(self::TRACKING_CHARACTERS) - 1)];
+            }
+            $id = 'SCP-'.($year ?: date('Y')).'-'.substr($code, 0, 4).'-'.substr($code, 4);
+        } while (self::where('tracking_id', $id)->exists());
 
-        return $code;
+        return $id;
     }
 
-    public static function departments(): array
+    /** Finds a complaint whether or not the ID was typed with dashes, spaces or capitals. */
+    public static function findByTrackingId(string $input): ?self
     {
-        return array_merge(config('portal.academic_departments'), config('portal.offices'));
-    }
+        $plain = preg_replace('/[^A-Z0-9]/', '', strtoupper($input));
 
-    // Complaints a user may see: department heads only get their own department's
-    public function scopeVisibleTo($query, User $user)
-    {
-        if (in_array($user->role, ['admin', 'officer'], true)) {
-            return $query;
+        if (! preg_match('/^SCP(\d{4})([A-Z0-9]{4})([A-Z0-9]{4})$/', $plain, $part)) {
+            return null;
         }
 
-        if ($user->role === 'department_head') {
-            return $query->where(function ($q) use ($user) {
-                $q->where('assigned_to', $user->id);
-                if ($user->department) {
-                    $q->orWhere('department', $user->department);
-                }
-            });
-        }
-
-        return $query->where('user_id', $user->id);
+        return self::where('tracking_id', "SCP-{$part[1]}-{$part[2]}-{$part[3]}")->first();
     }
 
-    public function isVisibleTo(User $user): bool
+    public function isPending(): bool
     {
-        return self::visibleTo($user)->whereKey($this->id)->exists();
-    }
-
-    public function statusLabel(): string
-    {
-        return self::STATUSES[$this->status] ?? $this->status;
-    }
-
-    public function resolutionHours(): float
-    {
-        return $this->created_at->diffInMinutes($this->resolved_at) / 60;
-    }
-
-    public function student()
-    {
-        return $this->belongsTo(User::class, 'user_id');
-    }
-
-    public function assignedAdmin()
-    {
-        return $this->belongsTo(User::class, 'assigned_to');
-    }
-
-    public function statusLogs()
-    {
-        return $this->hasMany(ComplaintStatusLog::class)->orderBy('created_at');
-    }
-
-    public function statusBadgeClass(): string
-    {
-        return match ($this->status) {
-            'pending' => 'bg-warning text-dark',
-            'in_progress' => 'bg-info text-dark',
-            'resolved' => 'bg-success',
-            'rejected' => 'bg-danger',
-            default => 'bg-secondary',
-        };
+        return $this->status === 'Pending';
     }
 
     public function categoryLabel(): string
     {
-        return ucwords(str_replace('_', ' ', $this->category));
+        return $this->category_other ? "{$this->category}: {$this->category_other}" : $this->category;
+    }
+
+    public function attachmentIsImage(): bool
+    {
+        return in_array($this->attachmentExtension(), ['jpg', 'jpeg', 'png'], true);
+    }
+
+    public function attachmentExtension(): string
+    {
+        return strtolower(pathinfo((string) $this->attachment_path, PATHINFO_EXTENSION));
     }
 }

@@ -1,43 +1,39 @@
-@extends('layouts.app')
-@section('title', 'My Complaints')
+@extends('layout')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h3><i class="fa-solid fa-list-check"></i> My Complaints</h3>
-    <a href="{{ route('complaints.create') }}" class="btn-scp">+ New Complaint</a>
-</div>
+<section class="page-header"><div class="container"><h1>All Complaints</h1><p>Search and filter complaints. The Tracking ID is needed to open one.</p></div></section>
 
-<div class="card card-scp">
-    <div class="table-responsive">
-        <table class="table table-hover mb-0 align-middle">
-            <thead class="table-light">
-                <tr>
-                    <th>Tracking ID</th>
-                    <th>Title</th>
-                    <th>Category</th>
-                    <th>Priority</th>
-                    <th>Status</th>
-                    <th>Submitted</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($complaints as $c)
+<div class="container my-5">
+    <div class="lux-card p-4 mb-4">
+        <form class="row g-3">
+            <div class="col-md-7"><input name="search" value="{{ request('search') }}" class="form-control lux-input" placeholder="{{ $isAdmin ? 'Search by name, roll no, subject or category' : 'Search by subject or category' }}"></div>
+            <div class="col-md-3"><select name="status" class="form-select lux-input"><option value="">All Status</option>@foreach(['Pending','In Progress','Resolved','Rejected'] as $status)<option value="{{ $status }}" @selected(request('status')==$status)>{{ $status }}</option>@endforeach</select></div>
+            <div class="col-md-2"><button class="btn btn-lux w-100">Search</button></div>
+        </form>
+    </div>
+
+    <div class="lux-card p-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-lux mb-0 align-middle">
+                <thead><tr><th>ID</th>@if($isAdmin)<th>Student</th>@endif<th>Category</th><th>Priority</th><th>Subject</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                @forelse($complaints as $complaint)
                     <tr>
-                        <td><code>{{ $c->complaint_code }}</code></td>
-                        <td>{{ $c->title }}</td>
-                        <td>{{ $c->categoryLabel() }}</td>
-                        <td class="text-capitalize">{{ $c->priority }}</td>
-                        <td><span class="badge {{ $c->statusBadgeClass() }}">{{ ucwords(str_replace('_',' ',$c->status)) }}</span></td>
-                        <td>{{ $c->created_at->format('d M Y') }}</td>
-                        <td><a href="{{ route('complaints.show', $c) }}" class="btn btn-sm btn-outline-secondary">View</a></td>
+                        <td>#{{ $complaint->id }}</td>
+                        @if($isAdmin)<td><strong>{{ $complaint->student_name }}</strong><br><small>{{ $complaint->roll_no }}</small></td>@endif
+                        <td>{{ $complaint->category }}</td>
+                        <td><span class="priority-badge">{{ $complaint->priority }}</span></td>
+                        <td>{{ $complaint->subject }}</td>
+                        <td><span class="status-badge {{ strtolower(str_replace(' ', '-', $complaint->status)) }}">{{ $complaint->status }}</span></td>
+                        <td><a href="{{ route('complaints.show', $complaint) }}" class="btn btn-sm btn-lux">View</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-4">You haven't submitted any complaints yet.</td></tr>
+                    <tr><td colspan="{{ $isAdmin ? 7 : 6 }}" class="text-center py-5 text-muted">No complaints found.</td></tr>
                 @endforelse
-            </tbody>
-        </table>
+                </tbody>
+            </table>
+        </div>
     </div>
+    <div class="mt-4">{{ $complaints->links() }}</div>
 </div>
-<div class="mt-3">{{ $complaints->links() }}</div>
 @endsection
